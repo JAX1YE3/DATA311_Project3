@@ -1,5 +1,6 @@
 # DATA311_Project3
 
+```
 DATA311_Project3/
 ├── README.md
 ├── presentation.qmd
@@ -16,3 +17,4 @@ DATA311_Project3/
 │   ├── prediction_intervals.ipynb
 │   └── final_results.ipynb
 └── presentation.html 
+```
