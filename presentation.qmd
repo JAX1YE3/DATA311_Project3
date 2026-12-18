@@ -1,0 +1,195 @@
+---
+# HOW THIS TEMPLATE WORKS
+# - Results are NOT computed here. Each {{< embed >}} pulls the saved output of a
+#   labelled cell (#| label: ...) from a notebook in notebooks/.
+# - Run the notebooks first, then: quarto render presentation.qmd
+title: "Predicting Tree Biomass from Diameter, Height, and Species"
+subtitle: "DATA 311 · Team project presentation"
+author:
+  - Ryan
+  - Justin
+  - Katayoon
+  - Joey
+date: today
+repo-url: "https://github.com/JAX1YE3/DATA311_Project3"
+format:
+  revealjs:
+    slide-level: 2
+    theme: [simple, custom.scss]   # colors and table styling live in custom.scss
+    slide-number: true
+    width: 1280
+    height: 720
+    embed-resources: true   # one self-contained .html file you can share or submit
+    html-math-method: mathml # shows the formulas without downloading anything
+    # To get a PDF: open the .html in Chrome, press E, then Print -> Save as PDF.
+---
+
+
+## Problem statement
+
+**Goal:** predict **total dry biomass** (`TT_DW_CRM`, lb) from three predictors:
+
+- **Diameter** (`DO_BH`, numeric): diameter at breast height, in inches
+- **Height** (`HT_TOT`, numeric): total tree height, in feet
+- **Species** (`SPCD`, categorical): FIA species code
+
+Weighing a tree means cutting it down. Foresters need biomass from simple field measurements to estimate wood and carbon.
+
+## Performance metric: MSE
+
+$$
+\text{MSE} = \frac{1}{n}\sum_{i=1}^{n} (y_i - \hat{y}_i)^2
+$$
+
+**Why we chose MSE**
+
+- Big trees hold most of the biomass, and MSE penalizes big misses the most
+- Predictions get added up to forest totals, and MSE favors predictions that are right on average
+- Alternatives: MAE (treats all errors equally), RMSE (same ranking as MSE), R² (not in pounds)
+
+## Dataset {.scrollable .smaller}
+
+{{< embed notebooks/data_and_split.ipynb#ranges-table >}}
+
+{{< embed notebooks/data_and_split.ipynb#data-plot >}}
+
+::: {.notes}
+Full descriptives are in notebooks/data_and_split.ipynb.
+:::
+
+## Splitting the data
+
+{{< embed notebooks/data_and_split.ipynb#split-summary >}}
+
+- Training 60%, selection 15%, calibration 10%, assessment 15%
+- Split made **once** (seed 42), saved, and shared by all four team members
+- Calibration set is only for the prediction intervals; assessment set is used once at the end
+
+## Ryan: linear regression
+
+:::: {.columns}
+::: {.column width="52%"}
+- Started with diameter, height, and species
+- Candidates: main effects, log-log, log-log + squared and interaction terms
+- Picked log-log: lowest MSE
+
+Notebook: [Ryan_Linear_Regression.ipynb]({{< meta repo-url >}}/blob/main/notebooks/Ryan_Linear_Regression.ipynb)
+:::
+::: {.column width="48%"}
+{{< embed notebooks/model_comparison.ipynb#selection-mae >}}
+:::
+::::
+
+## Justin: linear regression
+
+:::: {.columns}
+::: {.column width="52%"}
+- Started from the log-log form used in forestry
+- Mixed-effects model: one random intercept per species
+- Rare species borrow from the average; new species use the average
+
+Notebook: [Justin_Linear_Regression.ipynb]({{< meta repo-url >}}/blob/main/notebooks/Justin_Linear_Regression.ipynb)
+:::
+::: {.column width="48%"}
+{{< embed notebooks/model_comparison.ipynb#selection-mae >}}
+:::
+::::
+
+## Katayoon: k-nearest neighbors
+
+:::: {.columns}
+::: {.column width="52%"}
+- Predictors: diameter and height only
+- Preprocessing: standardized predictors
+- Tuning: k from 1 to 20, 5-fold CV MSE on the training set
+
+Notebook: [Katayoon_KNN.ipynb]({{< meta repo-url >}}/blob/main/notebooks/Katayoon_KNN.ipynb)
+:::
+::: {.column width="48%"}
+{{< embed notebooks/model_comparison.ipynb#selection-mae >}}
+:::
+::::
+
+## Joey: k-nearest neighbors
+
+:::: {.columns}
+::: {.column width="52%"}
+- Predictors: all three, species one-hot encoded
+- Preprocessing: standardized diameter and height
+- Tuning: k from 1 to 25, distance weights
+
+Notebook: [Joey_KNN.ipynb]({{< meta repo-url >}}/blob/main/notebooks/Joey_KNN.ipynb)
+:::
+::: {.column width="48%"}
+{{< embed notebooks/model_comparison.ipynb#selection-mae >}}
+:::
+::::
+
+## Model comparison on the selection set
+
+:::: {.columns}
+::: {.column width="56%"}
+{{< embed notebooks/model_comparison.ipynb#selection-mae >}}
+:::
+::: {.column width="44%"}
+{{< embed notebooks/model_comparison.ipynb#selection-plot >}}
+:::
+::::
+
+Each member's final model, scored on the same selection set. Lowest MSE wins.
+
+## Our best model
+
+{{< embed notebooks/model_comparison.ipynb#best-model-details >}}
+
+$$
+\ln(\widehat{\text{biomass}}) = b_0 + b_1 \ln(\text{diameter}) + b_2 \ln(\text{height}) + b_{\text{species}}
+$$
+
+- Bigger and taller trees weigh more; each species gets its own intercept
+- Full details, code, and diagnostics: [GitHub repository]({{< meta repo-url >}})
+
+## Choosing a prediction-interval method
+
+| Method | How it is built | Why we did / did not choose it |
+|---|---|---|
+| t-based | ŷ ± t · s · √(1 + 1/n) | Not chosen: assumes normal residuals; coverage fell short of 95% |
+| Quantile | Quantile regression bands | Not chosen: no calibration, so coverage isn't guaranteed |
+| Conformal | ŷ ± conformal quantile of \|residuals\| | Not chosen: same width for every tree |
+| CQR | Quantile regression + conformal correction | **Chosen:** hit 95% and adapts to tree size |
+
+: {tbl-colwidths="[15,40,45]"}
+
+**Our choice:** CQR, because it reaches 95% coverage and its intervals adapt to each tree.
+
+::: {.notes}
+Supporting work for this slide is in notebooks/prediction_intervals.ipynb.
+:::
+
+## Key results {.scrollable}
+
+::: {.box}
+[① Recommended model]{.box-title}
+
+Ryan's log-log linear regression. To use it, see `notebooks/run_best_model.ipynb`.
+
+{{< embed notebooks/final_results.ipynb#how-to-get-model >}}
+:::
+
+::: {.box}
+[② Performance on the assessment set]{.box-title}
+
+{{< embed notebooks/final_results.ipynb#assessment-mae >}}
+:::
+
+::: {.box}
+[③ Prediction intervals]{.box-title}
+
+{{< embed notebooks/final_results.ipynb#pi-how-to >}}
+
+{{< embed notebooks/final_results.ipynb#pi-example >}}
+:::
+
+## Discussion
+
+The simple log-log regression beat both KNN models, and adding species made KNN much better. Our main limitation is that a few very large trees drive the MSE and some species have very few trees. With more time, we would group rare species together.
