@@ -8,18 +8,24 @@ DATA311_Project3/
 ├── README.md
 ├── presentation.qmd
 ├── custom.scss
+├── presentation.html
 ├── data/
-│   ├── 5 csv files
-├── notebooks/
-│   ├── data_and_split.ipynb
-│   ├── ryan_linear.ipynb
-│   ├── justin_linear.R
-│   ├── katayoon_knn.ipynb
-│   ├── joey_knn.ipynb
-│   ├── model_comparison.ipynb
-│   ├── prediction_intervals.ipynb
-│   └── final_results.ipynb
-└── presentation.html 
+│   ├── biomass_model_dataset.csv
+│   ├── training_set.csv
+│   ├── selection_set.csv
+│   ├── calibration_set.csv
+│   └── assessment_set.csv
+└── notebooks/
+    ├── data_and_split.ipynb
+    ├── Ryan_Linear_Regression.ipynb
+    ├── Justin_Linear_Regression.ipynb
+    ├── Katayoon_KNN.ipynb
+    ├── Joey_KNN.ipynb
+    ├── model_comparison.ipynb
+    ├── prediction_intervals.ipynb
+    ├── final_results.ipynb
+    ├── run_best_model.ipynb
+    └── saved_models.zip
 ```
 
 ## Using the model
